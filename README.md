@@ -1,10 +1,15 @@
 # Curling Clash 🥌
 
-A polished, original browser curling game. Pure static site — no build step,
-no dependencies, no external assets. Works on desktop and mobile, and can be
-hosted as-is on GitHub Pages (or any static host).
+[![make.fun](https://make.fun/badge/best-curling-game-20261228-2125.svg)](https://make.fun/bounty/best-curling-game-20261228-2125)
+[![rank](https://make.fun/badge/best-curling-game-20261228-2125/emodly/curling-game/rank.svg)](https://make.fun/bounty/best-curling-game-20261228-2125)
+[![reward](https://make.fun/badge/best-curling-game-20261228-2125/emodly/curling-game/reward.svg)](https://make.fun/bounty/best-curling-game-20261228-2125)
 
-![Aiming a throw](screenshots/01-aim.png)
+A polished, original browser curling game, built for the make.fun
+[best curling game](https://make.fun/bounty/best-curling-game-20261228-2125)
+bounty. Pure static files — no build step, no dependencies, no network
+requests. Play it with keyboard and mouse on desktop, or by touch on mobile.
+
+![Sweeping a stone toward the house](screenshots/01-action.jpg)
 
 ## How to play
 
@@ -14,14 +19,15 @@ The team with the **hammer** throws last.
 
 - **Throw** — press near your stone, drag upward to set direction and power,
   then release. A dotted line previews the stone's path, including its curl,
-  and the power meter on the right fills as you drag.
+  and the power meter fills as you drag.
 - **Curl** — choose **Left / Straight / Right** before throwing. The stone
   bends sideways as it slows down, just like on real ice, so aim off-line and
   let it curl in.
 - **Sweep** — while a stone is sliding, scrub your mouse or finger quickly
   over the ice, hold the **HOLD TO SWEEP** button, or hold `Space`. Sweeping
-  reduces friction, so the stone travels farther and curls less. Use it to
-  carry a draw into the house — or to drag a takeout through.
+  reduces friction, so the stone travels farther and curls less, and the
+  broom trail shows on the ice. Use it to carry a draw into the house — or to
+  drag a takeout through.
 - **Keyboard** — `←`/`→` adjust aim, `↑`/`↓` adjust power, `Enter` throws,
   hold `Space` to sweep.
 - **Scoring** — when all stones are thrown, only the team with the stone
@@ -38,45 +44,44 @@ aimed straight at the target) to remove the AI's best stone.
 
 - Ice physics: friction, speed-dependent curl, elastic stone-on-stone
   collisions with spin transfer, out-of-play removal
-- Sweeping with visible broom effect and ice spray particles
+- Sweeping with a visible brush trail and ice spray particles
 - AI opponent with three difficulties that draws, guards, and takes out
   counting stones
-- Multi-end matches with hammer rules, live scoreboard, stones-remaining
-  indicators, and counting-stone highlights
+- Multi-end matches with hammer rules, a live scoreboard showing the end,
+  hammer and score, stones-remaining indicators, counting-stone highlights
 - Synthesized sound (WebAudio): sliding ice, collisions, sweeping, scoring
   chimes — no audio files
 - Hand-drawn ice: pebble texture, house rings, hog/back/tee lines, granite
   stones with rotating handles, shadows, trails, impact particles
-- Responsive, retina-crisp canvas; touch and mouse input
+- Responsive layout: scoreboard beside the sheet on desktop, stacked on
+  mobile; retina-crisp canvas; touch and mouse input
 
 ## Run it
 
-Any static server works, for example:
-
 ```bash
-cd curling-game
-python3 -m http.server 8000
-# open http://localhost:8000
+node serve.ts
+# open http://localhost:8080
 ```
 
-Or just open `index.html` in a browser. To publish on GitHub Pages, push this
-folder to a repository and enable Pages for the branch/folder — no build
-configuration needed.
+`serve.ts` serves the `game/` folder. Any static server works too — point it
+at `game/` and open `game/index.html`. Demo scenes (handy for screenshots):
+append `?scene=aim`, `?scene=action`, `?scene=house`, or `?scene=score`.
 
-Demo scenes (handy for screenshots): append `?scene=aim`, `?scene=action`,
-`?scene=house`, or `?scene=score` to the URL.
+## Repository layout
 
-## Files
-
-| File | Purpose |
+| Path | Purpose |
 | --- | --- |
-| `index.html` | Page structure and HUD |
-| `styles.css` | Layout and styling |
-| `game.js` | Game logic, physics, AI, rendering, sound |
-| `screenshots/` | Gameplay screenshots |
+| `game/index.html` | Page structure and HUD |
+| `game/styles.css` | Layout and styling |
+| `game/game.js` | Game logic, physics, AI, rendering, sound |
+| `main.ts` | Hands the entry in: copies `game/` and `screenshots/` to the output and writes `dossier.json` |
+| `vendor/makefun-game.ts` | The make.fun kit's dossier library, unchanged |
+| `serve.ts` | Local static server for `game/` |
+| `screenshots/` | Screenshots of the game |
+| `LICENSE` | MIT license |
 
 ## Screenshots
 
-| Aiming | Sweeping | The house | End result |
+| Sweeping | Aiming | The house | End result |
 | --- | --- | --- | --- |
-| ![Aim](screenshots/01-aim.png) | ![Action](screenshots/02-action.png) | ![House](screenshots/03-house.png) | ![Score](screenshots/04-score.png) |
+| ![Action](screenshots/01-action.jpg) | ![Aim](screenshots/02-aim.jpg) | ![House](screenshots/03-house.jpg) | ![Score](screenshots/04-score.jpg) |
