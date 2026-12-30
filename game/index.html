@@ -38,7 +38,7 @@
   </header>
 
   <main id="stageWrap">
-    <canvas id="game" width="440" height="780" aria-label="Curling sheet. Drag upward from the stone to throw."></canvas>
+    <canvas id="game" width="520" height="780" aria-label="Curling sheet. Drag upward from the stone to throw."></canvas>
 
     <div id="powerWrap" aria-hidden="true">
       <div id="powerFill"></div>
@@ -90,8 +90,35 @@
     </div>
   </section>
 
+  <section id="scorecard" aria-label="End by end scorecard">
+    <div class="card-head">
+      <span class="control-label">Scorecard</span>
+      <span id="sittingLabel">House is empty</span>
+    </div>
+    <table id="endsTable">
+      <thead><tr><th>Team</th></tr></thead>
+      <tbody>
+        <tr id="rowYou"><th><span class="dot red"></span> You</th></tr>
+        <tr id="rowAi"><th><span class="dot yellow"></span> AI</th></tr>
+      </tbody>
+    </table>
+    <div class="shot-guide">
+      <span class="control-label">Shot guide</span>
+      <ul>
+        <li><b>Guard</b> — soft weight, stop in front of the house</li>
+        <li><b>Draw</b> — medium weight, curl onto the button</li>
+        <li><b>Takeout</b> — firm weight, hit and roll</li>
+      </ul>
+      <p class="fgz-note">Free-guard zone: guards cannot be removed by the opponent until the fifth stone of the end.</p>
+    </div>
+    <div class="house-report">
+      <span class="control-label">House report</span>
+      <ul id="houseReport"><li>No stones in the house yet</li></ul>
+    </div>
+  </section>
+
   <footer id="hint">
-    Drag ↑ to throw · move fast / hold <kbd>Space</kbd> to sweep · <kbd>←</kbd><kbd>→</kbd> aim · <kbd>↑</kbd><kbd>↓</kbd> power
+    Drag ↑ to throw · move fast / hold <kbd>Space</kbd> to sweep · <kbd>←</kbd><kbd>→</kbd> aim · <kbd>↑</kbd><kbd>↓</kbd> power · <kbd>Enter</kbd> throw
   </footer>
 </div>
 
@@ -109,6 +136,11 @@
   </div>
 </div>
 
+<script src="core.js"></script>
+<script src="audio.js"></script>
+<script src="physics.js"></script>
+<script src="ai.js"></script>
+<script src="render.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

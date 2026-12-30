@@ -73,7 +73,12 @@ append `?scene=aim`, `?scene=action`, `?scene=house`, or `?scene=score`.
 | --- | --- |
 | `game/index.html` | Page structure and HUD |
 | `game/styles.css` | Layout and styling |
-| `game/game.js` | Game logic, physics, AI, rendering, sound |
+| `game/core.js` | Sheet constants, match state, DOM handles |
+| `game/physics.js` | Friction, late curl, collisions, hog/free-guard rules, scoring |
+| `game/ai.js` | Simulation-based AI: tries draws, guards and takeouts, plays the best |
+| `game/render.js` | Canvas rendering: ice, stones, aim line, brush trail |
+| `game/audio.js` | Synthesized sound, no audio files |
+| `game/game.js` | Match flow, scorecard, input, main loop |
 | `main.ts` | Hands the entry in: copies `game/` and `screenshots/` to the output and writes `dossier.json` |
 | `vendor/makefun-game.ts` | The make.fun kit's dossier library, unchanged |
 | `serve.ts` | Local static server for `game/` |

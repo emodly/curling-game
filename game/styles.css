@@ -170,6 +170,25 @@ select {
   border-radius: 9px; padding: 7px 12px;
 }
 .options-group button:hover { background: #eef5fc; }
+#scorecard {
+  background: var(--panel); backdrop-filter: blur(10px);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+}
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#sittingLabel { font-size: 12.5px; font-weight: 800; color: var(--accent); }
+#endsTable { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+#endsTable th, #endsTable td {
+  border: 1px solid #cfdfef; padding: 5px 6px; text-align: center; font-size: 13px;
+}
+#endsTable thead th { background: #e6f0fa; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; }
+#endsTable tbody th { text-align: left; white-space: nowrap; }
+#endsTable td.total { font-weight: 900; background: #f4f9ff; }
+#endsTable td.now { background: #fff3d6; font-weight: 800; }
+#endsTable .dot { display: inline-block; vertical-align: -2px; width: 11px; height: 11px; }
+.shot-guide ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.55; color: var(--ink); }
+.house-report ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
+.fgz-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
 #hint { text-align: center; color: rgba(255,255,255,.75); font-size: 12px; margin: 0; }
 kbd {
   background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35);
@@ -197,24 +216,29 @@ kbd {
 
 /* ---------- Desktop: scoreboard and controls beside the sheet ---------- */
 @media (min-width: 900px) {
-  body { padding: 12px; align-items: flex-start; }
+  body { padding: 12px; align-items: stretch; }
   #app {
-    width: auto;
+    width: min(1180px, 100%);
     display: grid;
-    grid-template-columns: 370px auto;
-    grid-template-areas: "hud stage" "controls stage" "hint stage";
-    grid-template-rows: auto auto 1fr;
-    column-gap: 14px;
-    align-items: start;
+    grid-template-columns: minmax(400px, 520px) 1fr;
+    grid-template-areas: "hud stage" "controls stage" "scorecard stage" "hint stage";
+    grid-template-rows: auto auto 1fr auto;
+    column-gap: 16px;
+    align-items: stretch;
   }
   #hud { grid-area: hud; }
-  #controls { grid-area: controls; }
+  #controls { grid-area: controls; align-content: flex-start; }
+  #scorecard { grid-area: scorecard; }
   #hint { grid-area: hint; text-align: left; padding: 2px 4px; }
   #stageWrap {
     grid-area: stage;
-    width: min(500px, calc((100dvh - 24px) * 440 / 780));
+    justify-self: center;
+    align-self: center;
+    width: min(620px, 100%, calc((100dvh - 24px) * 520 / 780));
   }
   .options-group { margin-left: 0; }
+  .brand h1 { font-size: 26px; }
+  #statusLine { font-size: 14px; }
 }
 
 @media (max-width: 520px) {
