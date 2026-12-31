@@ -307,6 +307,16 @@ els.sweepBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); AudioF
 els.newGameBtn.addEventListener('click', () => { AudioFX.unlock(); AudioFX.click(); newGame(); });
 els.endsSelect.addEventListener('change', newGame);
 els.difficultySelect.addEventListener('change', () => toast(`AI difficulty: ${els.difficultySelect.value}`));
+function setArena(name) {
+  G.arena = ARENAS[name] ? name : 'aurora';
+  document.body.dataset.arena = G.arena;
+  if (els.arenaSelect) els.arenaSelect.value = G.arena;
+  iceLayer = null; buildIce();
+}
+if (els.arenaSelect) els.arenaSelect.addEventListener('change', () => {
+  setArena(els.arenaSelect.value);
+  toast(`Arena: ${els.arenaSelect.selectedOptions[0].textContent}`);
+});
 els.soundBtn.addEventListener('click', () => {
   G.soundOn = !G.soundOn;
   els.soundBtn.textContent = G.soundOn ? '🔊' : '🔇';
@@ -418,10 +428,10 @@ function setupScene(name) {
   G.end = 2; G.totalEnds = 3; G.hammer = 'you';
   G.thrown = { you: 2, ai: 2 };
   G.stones = [];
-  placeStone('ai', CX - 26, HOUSE_Y + 14, -1);
-  placeStone('you', CX + 14, HOUSE_Y - 10, 1);
-  placeStone('ai', CX + 52, HOUSE_Y + 42, 1);
-  placeStone('you', CX - 8, HOUSE_Y + HOUSE_R + 40, -1); // guard
+  placeStone('ai', CX - 34, HOUSE_Y + 20, -1);
+  placeStone('you', CX + 12, HOUSE_Y - 8, 1);   // shot stone, on the button
+  placeStone('ai', CX + 58, HOUSE_Y + 48, 1);
+  placeStone('you', CX - 56, HOUSE_Y + HOUSE_R + 52, -1); // guard
   if (name === 'aim') {
     G.turn = 'you'; G.phase = 'aim';
     G.current = makeStone('you');
@@ -429,14 +439,15 @@ function setupScene(name) {
     setStatus('End 2 · Your throw (3/4) — drag from the stone and release');
   } else if (name === 'action') {
     G.turn = 'you'; G.phase = 'sliding';
-    const s = placeStone('you', CX + 6, 392, 1);
+    const s = placeStone('you', CX + 26, 330, 1); // charging the house, brooms down
     s.vx = 14; s.vy = -238;
-    for (let i = 0; i < 42; i++) s.trail.push({ x: CX - 16 + i * 0.55, y: 640 - i * 6.0 });
+    for (let i = 0; i < 46; i++) s.trail.push({ x: CX - 30 + i * 1.25, y: 660 - i * 7.2 });
+    for (let i = 0; i < 26; i++) spawnSweep(s.x + (i % 5 - 2) * 14, s.y + 6 - (i % 4) * 10);
     G.current = s;
     G.thrown.you = 3;
     G.sweeping = 0.9;
     G.demoFreeze = true;
-    setStatus('Stone away! Sweep to carry it farther 🧹');
+    setStatus('Stone away! Sweep — carry it onto the button 🧹');
   } else if (name === 'house') {
     placeStone('you', CX + 30, HOUSE_Y + 30, 1);
     placeStone('ai', CX - 44, HOUSE_Y - 34, -1);
@@ -456,7 +467,7 @@ function setupScene(name) {
 
 /* ---------------- init ---------------- */
 fitCanvas();
-buildIce();
+setArena(new URLSearchParams(location.search).get('arena') || 'aurora');
 const params = new URLSearchParams(location.search);
 const scene = params.get('scene');
 if (scene) {
@@ -467,4 +478,4 @@ if (scene) {
 requestAnimationFrame(frame);
 
 // Exposed for automated checks / debugging.
-window.__curling = { G, newGame, currentScore, previewPath, setupScene };
+window.__curling = { G, newGame, currentScore, previewPath, setupScene, setArena, launchCurrent };

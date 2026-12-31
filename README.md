@@ -1,13 +1,27 @@
-# Curling Clash 🥌
+# Hammerfall 🥌
 
 [![make.fun](https://make.fun/badge/best-curling-game-20261228-2125.svg)](https://make.fun/bounty/best-curling-game-20261228-2125)
 [![rank](https://make.fun/badge/best-curling-game-20261228-2125/emodly/curling-game/rank.svg)](https://make.fun/bounty/best-curling-game-20261228-2125)
 [![reward](https://make.fun/badge/best-curling-game-20261228-2125/emodly/curling-game/reward.svg)](https://make.fun/bounty/best-curling-game-20261228-2125)
 
-A polished, original browser curling game, built for the make.fun
+**Hammerfall: 3 arenas, 8 stones an end, hog-line & free-guard rules,
+sweeping physics and a simulation-search AI.**
+
+- **3 arenas** — Aurora, Classic and Midnight sheets, switchable mid-match
+- **8 stones an end** — 4 per side, hammer throws last, 1/3/5/8-end matches
+- **Real rules** — hog line, free-guard zone, blank ends keep the hammer
+- **Sweeping physics** — friction, late curl, elastic collisions with spin
+  transfer; sweep to carry a draw in or drag a takeout through
+- **Simulation-search AI** — 3 difficulties; it simulates draws, guards and
+  takeouts on a cloned sheet and plays the best-scoring shot
+- **Named shots** — guard, draw and takeout, with a live house report and
+  end-by-end scorecard
+- Synthesized WebAudio sound, zero dependencies, zero network requests,
+  mouse + keyboard + touch
+
+Built for the make.fun
 [best curling game](https://make.fun/bounty/best-curling-game-20261228-2125)
-bounty. Pure static files — no build step, no dependencies, no network
-requests. Play it with keyboard and mouse on desktop, or by touch on mobile.
+bounty. Pure static files — no build step.
 
 ![Sweeping a stone toward the house](screenshots/01-action.jpg)
 
@@ -45,8 +59,9 @@ aimed straight at the target) to remove the AI's best stone.
 - Ice physics: friction, speed-dependent curl, elastic stone-on-stone
   collisions with spin transfer, out-of-play removal
 - Sweeping with a visible brush trail and ice spray particles
-- AI opponent with three difficulties that draws, guards, and takes out
-  counting stones
+- Simulation-search AI (3 difficulties): simulates 9+ candidate draws,
+  guards and takeouts per throw and plays the best-scoring shot
+- 3 switchable arenas (Aurora / Classic / Midnight)
 - Multi-end matches with hammer rules, a live scoreboard showing the end,
   hammer and score, stones-remaining indicators, counting-stone highlights
 - Synthesized sound (WebAudio): sliding ice, collisions, sweeping, scoring
@@ -65,7 +80,8 @@ node serve.ts
 
 `serve.ts` serves the `game/` folder. Any static server works too — point it
 at `game/` and open `game/index.html`. Demo scenes (handy for screenshots):
-append `?scene=aim`, `?scene=action`, `?scene=house`, or `?scene=score`.
+append `?scene=aim`, `?scene=action`, `?scene=house`, or `?scene=score`
+(add `&arena=classic` or `&arena=midnight` for the other sheets).
 
 ## Repository layout
 

@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Curling Clash — Browser Curling Game</title>
-<meta name="description" content="A polished browser curling game: drag to throw, curl the stone, sweep the ice, out-score the AI over multiple ends.">
+<title>Hammerfall — 3 arenas, hog-line & free-guard rules, simulation AI</title>
+<meta name="description" content="Hammerfall: 3 arenas, 8 stones an end, sweeping physics, hog-line and free-guard-zone rules, and a simulation-search AI.">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -13,7 +13,7 @@
     <div class="brand">
       <div class="brand-mark" aria-hidden="true"><span></span></div>
       <div>
-        <h1>Curling Clash</h1>
+        <h1>Hammerfall</h1>
         <p id="statusLine">Your throw — drag from the stone and release</p>
       </div>
     </div>
@@ -77,6 +77,13 @@
           <option value="8">8</option>
         </select>
       </label>
+      <label class="select-label">Arena
+        <select id="arenaSelect" aria-label="Arena theme">
+          <option value="aurora" selected>Aurora</option>
+          <option value="classic">Classic</option>
+          <option value="midnight">Midnight</option>
+        </select>
+      </label>
       <label class="select-label">AI
         <select id="difficultySelect" aria-label="AI difficulty">
           <option value="easy">Easy</option>
@@ -102,15 +109,18 @@
         <tr id="rowAi"><th><span class="dot yellow"></span> AI</th></tr>
       </tbody>
     </table>
-    <div class="shot-guide">
-      <span class="control-label">Shot guide</span>
-      <ul>
-        <li><b>Guard</b> — soft weight, stop in front of the house</li>
-        <li><b>Draw</b> — medium weight, curl onto the button</li>
-        <li><b>Takeout</b> — firm weight, hit and roll</li>
-      </ul>
-      <p class="fgz-note">Free-guard zone: guards cannot be removed by the opponent until the fifth stone of the end.</p>
+    <div class="feature-grid" aria-label="Game features">
+      <div><strong>3</strong><span>arenas</span></div>
+      <div><strong>8</strong><span>stones / end</span></div>
+      <div><strong>4</strong><span>match lengths</span></div>
+      <div><strong>3</strong><span>AI levels</span></div>
     </div>
+    <div class="rule-chips">
+      <span>🧹 Sweeping physics</span><span>Hog-line rule</span>
+      <span>Free-guard zone</span><span>Hammer</span>
+      <span>Simulation-search AI</span><span>Guard · Draw · Takeout</span>
+    </div>
+    <p class="fgz-note">Free-guard zone: guards cannot be removed by the opponent until the fifth stone of the end. Sweep to carry a draw in — or drag a takeout through.</p>
     <div class="house-report">
       <span class="control-label">House report</span>
       <ul id="houseReport"><li>No stones in the house yet</li></ul>

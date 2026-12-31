@@ -1,13 +1,13 @@
 'use strict';
-/* Curling Clash — an original browser curling game.
+/* Hammerfall — an original browser curling game.
    Pure static site: no build step, no external assets.
    Physics: friction, late curl, elastic stone collisions, sweeping. */
 
 const W = 520, H = 780;                 // logical sheet size (CSS pixels)
 const CX = W / 2;                       // centre line x
 const HOUSE_Y = 168;                    // button (centre of the house)
-const HOUSE_R = 98;                     // outer ring radius
-const STONE_R = 17;
+const HOUSE_R = 104;                     // outer ring radius
+const STONE_R = 19;
 const HACK_Y = 692;                     // throwing position
 const HOG_Y = 478;                      // hog line
 const BACK_Y = HOUSE_Y - HOUSE_R - 26;  // back line: stones fully past it are out
@@ -38,6 +38,7 @@ const els = {
   spinControl: document.getElementById('spinControl'),
   endsSelect: document.getElementById('endsSelect'),
   difficultySelect: document.getElementById('difficultySelect'),
+  arenaSelect: document.getElementById('arenaSelect'),
   soundBtn: document.getElementById('soundBtn'),
   newGameBtn: document.getElementById('newGameBtn'),
   helpBtn: document.getElementById('helpBtn'),
@@ -74,6 +75,7 @@ const G = {
   endScores: [],       // [{you, ai}] per finished end, for the scorecard
   preThrow: null,      // stone snapshot before a throw (free-guard-zone restore)
   throwOrder: 0,       // stones thrown this end, both teams (free-guard zone)
+  arena: 'aurora',     // aurora | classic | midnight — 3 sheet themes
 };
 
 function other(team) { return team === 'you' ? 'ai' : 'you'; }

@@ -44,6 +44,16 @@ function stepParticles(dt) {
 
 /* ---------------- rendering ---------------- */
 let iceLayer = null;
+/* 3 arenas: same sheet, three looks. Aurora is the loud one. */
+const ARENAS = {
+  aurora:   { ice: ['#f4fbff', '#d8f3ff', '#bfe9ff'], board: ['#2a0a5e', '#7b1fa2', '#00838f'],
+              rings: ['#283593', '#ffffff', '#e91e63', '#ffffff'], label: 'HAMMERFALL · AURORA ARENA ·' },
+  classic:  { ice: ['#eef7fe', '#d9edfb', '#c4e2f6'], board: ['#12406e', '#0b6bcb', '#12406e'],
+              rings: ['#2f6fb4', '#ffffff', '#d7263d', '#ffffff'], label: 'HAMMERFALL · CLASSIC ICE ·' },
+  midnight: { ice: ['#dbeafe', '#b8d4f2', '#93bce6'], board: ['#020617', '#0f2a52', '#020617'],
+              rings: ['#1e3a8a', '#f8fafc', '#dc2626', '#f8fafc'], label: 'HAMMERFALL · MIDNIGHT ARENA ·' },
+};
+function arena() { return ARENAS[G.arena] || ARENAS.aurora; }
 function buildIce() {
   iceLayer = document.createElement('canvas');
   iceLayer.width = W * 2; iceLayer.height = H * 2;
@@ -51,14 +61,14 @@ function buildIce() {
   c.scale(2, 2);
   // Base ice with a soft vertical sheen
   const grad = c.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, '#eef7fe');
-  grad.addColorStop(0.45, '#d9edfb');
-  grad.addColorStop(1, '#c4e2f6');
+  grad.addColorStop(0, arena().ice[0]);
+  grad.addColorStop(0.45, arena().ice[1]);
+  grad.addColorStop(1, arena().ice[2]);
   c.fillStyle = grad;
   c.fillRect(0, 0, W, H);
   // Surround / boards
   const board = c.createLinearGradient(0, 0, 0, H);
-  board.addColorStop(0, '#12406e'); board.addColorStop(0.5, '#0b6bcb'); board.addColorStop(1, '#12406e');
+  board.addColorStop(0, arena().board[0]); board.addColorStop(0.5, arena().board[1]); board.addColorStop(1, arena().board[2]);
   c.fillStyle = board;
   c.fillRect(0, 0, SHEET_L - 8, H);
   c.fillRect(SHEET_R + 8, 0, W - SHEET_R - 8, H);
@@ -67,7 +77,7 @@ function buildIce() {
   c.font = '800 10px system-ui, sans-serif';
   c.textAlign = 'center';
   c.translate(10, H / 2); c.rotate(-Math.PI / 2);
-  c.fillText('CURLING CLASH · SWEEP HARD ·', 0, 0);
+  c.fillText(arena().label + ' SWEEP HARD ·', 0, 0);
   c.restore();
   c.save();
   c.fillStyle = 'rgba(255,255,255,.85)';
@@ -104,8 +114,8 @@ function buildIce() {
   };
   // House rings
   const rings = [
-    [HOUSE_R, '#2f6fb4'], [HOUSE_R * 0.66, '#ffffff'],
-    [HOUSE_R * 0.38, '#d7263d'], [HOUSE_R * 0.16, '#ffffff'],
+    [HOUSE_R, arena().rings[0]], [HOUSE_R * 0.66, arena().rings[1]],
+    [HOUSE_R * 0.38, arena().rings[2]], [HOUSE_R * 0.16, arena().rings[3]],
   ];
   for (const [r, col] of rings) {
     c.beginPath(); c.arc(CX, HOUSE_Y, r, 0, Math.PI * 2);
@@ -149,14 +159,14 @@ function drawStone(s, opts) {
   // Trail
   if (s.trail && s.trail.length > 1) {
     ctx.save();
-    ctx.strokeStyle = 'rgba(255,255,255,.55)';
-    ctx.lineWidth = STONE_R * 1.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(255,255,255,.85)';
+    ctx.lineWidth = STONE_R * 1.7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath();
     ctx.moveTo(s.trail[0].x, s.trail[0].y);
     for (const p of s.trail) ctx.lineTo(p.x, p.y);
     ctx.stroke();
-    ctx.strokeStyle = s.team === 'you' ? 'rgba(215,38,61,.30)' : 'rgba(244,180,0,.38)';
-    ctx.lineWidth = STONE_R * 0.8;
+    ctx.strokeStyle = s.team === 'you' ? 'rgba(215,38,61,.55)' : 'rgba(244,180,0,.6)';
+    ctx.lineWidth = STONE_R * 0.95;
     ctx.beginPath();
     ctx.moveTo(s.trail[0].x, s.trail[0].y);
     for (const p of s.trail) ctx.lineTo(p.x, p.y);
@@ -266,16 +276,21 @@ function drawSweepEffect(s) {
   ctx.save();
   const sway = Math.sin(G.time * 26) * 16;
   ctx.strokeStyle = `rgba(11,107,203,${0.35 + G.sweeping * 0.4})`;
-  ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.lineWidth = 5; ctx.lineCap = 'round';
   for (let i = -1; i <= 1; i++) {
     ctx.beginPath();
     ctx.moveTo(s.x + sway + i * 13, s.y - STONE_R - 26);
     ctx.lineTo(s.x - sway * 0.6 + i * 13, s.y - STONE_R - 6);
     ctx.stroke();
   }
-  ctx.font = '20px system-ui, sans-serif';
+  ctx.font = '44px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('🧹', s.x + sway, s.y - STONE_R - 30);
+  ctx.fillText('🧹', s.x + sway, s.y - STONE_R - 40);
+  ctx.font = '900 21px system-ui, sans-serif';
+  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,.92)';
+  ctx.strokeText('SWEEP!', s.x + 52, s.y - STONE_R - 44);
+  ctx.fillStyle = '#d7263d';
+  ctx.fillText('SWEEP!', s.x + 52, s.y - STONE_R - 44);
   ctx.restore();
 }
 
