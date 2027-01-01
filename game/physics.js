@@ -10,18 +10,116 @@ function makeStone(team) {
 
 function speedOf(s) { return Math.hypot(s.vx, s.vy); }
 
+/* ---------------- Frostlines ----------------
+   Every throw carves one glowing groove. A later stone within
+   FROST_RIDE_R of a live groove point rides it: the groove steers the
+   stone along its direction, cuts friction and kills most curl. Riding
+   shatters the groove behind the stone, so each line carries exactly
+   one ride — yours or the opponent's, whoever gets there first. */
+function frostPointNear(s) {
+  if (!G.frostOn || !G.frostlines.length) return null;
+  let best = null, bestD2 = FROST_RIDE_R * FROST_RIDE_R;
+  for (const line of G.frostlines) {
+    if (line.id === s.lineId) continue; // never ride the line you are carving
+    const pts = line.pts;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      if (!p.alive) continue;
+      const dy = p.y - s.y;
+      if (dy > FROST_RIDE_R || dy < -FROST_RIDE_R) continue;
+      const dx = p.x - s.x;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < bestD2) { bestD2 = d2; best = { line, index: i, p }; }
+    }
+  }
+  return best;
+}
+
+/* Direction a groove runs at a point, aligned with the stone's motion. */
+function frostTangent(hit, s) {
+  const pts = hit.line.pts;
+  const a = pts[Math.max(0, hit.index - 1)];
+  const b = pts[Math.min(pts.length - 1, hit.index + 1)];
+  let tx = b.x - a.x, ty = b.y - a.y;
+  const len = Math.hypot(tx, ty) || 1;
+  tx /= len; ty /= len;
+  if (tx * s.vx + ty * s.vy < 0) { tx = -tx; ty = -ty; }
+  return { x: tx, y: ty };
+}
+
+/* Start carving a groove for a thrown stone. */
+function beginFrostline(s) {
+  s.lineId = ++G.frostSeq;
+  if (!G.frostOn) return null;
+  const line = { id: s.lineId, team: s.team, pts: [{ x: s.x, y: s.y, alive: true }] };
+  G.frostlines.push(line);
+  return line;
+}
+
+/* Extend the thrown stone's groove as it slides. */
+function carveFrostline(s) {
+  if (!G.frostOn || speedOf(s) < 25) return;
+  const line = G.frostlines.find(l => l.id === s.lineId);
+  if (!line) return;
+  const last = line.pts[line.pts.length - 1];
+  if (Math.hypot(s.x - last.x, s.y - last.y) >= FROST_SAMPLE) {
+    line.pts.push({ x: s.x, y: s.y, alive: true });
+  }
+}
+
+/* Riding shatters the groove: live points the stone has passed crack
+   apart and can never carry another stone. Returns points shattered. */
+function shatterFrostline(s) {
+  if (!G.frostOn) return 0;
+  let broken = 0;
+  for (const line of G.frostlines) {
+    if (line.id === s.lineId) continue;
+    for (const p of line.pts) {
+      if (p.alive && Math.hypot(p.x - s.x, p.y - s.y) < FROST_RIDE_R + 4) {
+        p.alive = false; broken++;
+      }
+    }
+  }
+  return broken;
+}
+
+/* A hogged / free-guard-violating throw has its groove resurfaced away. */
+function removeFrostline(s) {
+  if (s) G.frostlines = G.frostlines.filter(l => l.id !== s.lineId);
+}
+
+function liveFrostlines() {
+  return G.frostlines.filter(l => l.pts.some(p => p.alive));
+}
+
 /* Advance one stone. Returns true while it is still moving. */
 function stepStone(s, dt, sweeping) {
   const sp = speedOf(s);
   if (sp <= 0) return false;
   const ux = s.vx / sp, uy = s.vy / sp;
+  // Frostline groove: steer along the carved line, kill most curl.
+  const frost = frostPointNear(s);
+  s.onFrost = !!frost;
+  if (frost && sp > 30) {
+    const t = frostTangent(frost, s);
+    const cur = Math.atan2(s.vy, s.vx);
+    const want = Math.atan2(t.y, t.x);
+    let diff = want - cur;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    const turn = clamp(diff, -FROST_STEER * dt, FROST_STEER * dt);
+    const cos = Math.cos(turn), sin = Math.sin(turn);
+    const vx = s.vx * cos - s.vy * sin;
+    s.vy = s.vx * sin + s.vy * cos;
+    s.vx = vx;
+  }
   // Curl: lateral acceleration grows as the stone slows (real curl behaviour).
   const curliness = Math.max(0, 1 - sp / 420);
-  const lat = s.spin * 30 * curliness * (sweeping ? 0.45 : 1);
+  const lat = s.spin * 30 * curliness * (sweeping ? 0.45 : 1) * (frost ? 0.2 : 1);
   s.vx += -uy * lat * dt;
   s.vy += ux * lat * dt;
-  // Friction
-  const fric = FRICTION * (sweeping ? SWEEP_FRICTION : 1);
+  // Friction (a groove carries the stone like hard sweeping)
+  const fric = FRICTION * Math.min(sweeping ? SWEEP_FRICTION : 1, frost ? FROST_FRICTION : 1);
   const nsp = Math.max(0, speedOf(s) - fric * dt);
   if (nsp <= 3.5) { s.vx = 0; s.vy = 0; return false; }
   const k = nsp / speedOf(s);

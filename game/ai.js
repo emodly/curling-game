@@ -72,6 +72,16 @@ function candidateShots() {
   add(CX, HOUSE_Y + HOUSE_R + 36, 1.0, 'guard');
   add(CX - 26, HOUSE_Y + HOUSE_R + 30, 1.0, 'guard');
   add(CX + 26, HOUSE_Y + HOUSE_R + 30, 1.0, 'guard');
+  // Frostline riders: aim into a live groove partway up the sheet and let
+  // it carry the stone in. The simulation runs the same groove physics,
+  // so a line that leads to the button scores itself into the plan.
+  if (G.frostOn) {
+    for (const line of liveFrostlines().slice(-3)) {
+      const entry = line.pts.filter(p => p.alive)
+        .sort((a, b) => Math.abs(a.y - 400) - Math.abs(b.y - 400))[0];
+      if (entry) add(entry.x, entry.y - 120, 0.92, 'frostline');
+    }
+  }
   // Takeouts on every player stone in or near the house, two weights.
   for (const s of G.stones) {
     if (s.out || s.team !== 'you') continue;

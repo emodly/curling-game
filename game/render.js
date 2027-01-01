@@ -77,14 +77,14 @@ function buildIce() {
   c.font = '800 10px system-ui, sans-serif';
   c.textAlign = 'center';
   c.translate(10, H / 2); c.rotate(-Math.PI / 2);
-  c.fillText(arena().label + ' SWEEP HARD ·', 0, 0);
+  c.fillText(arena().label + ' RIDE THE FROSTLINE ·', 0, 0);
   c.restore();
   c.save();
   c.fillStyle = 'rgba(255,255,255,.85)';
   c.font = '800 10px system-ui, sans-serif';
   c.textAlign = 'center';
   c.translate(W - 10, H / 2); c.rotate(Math.PI / 2);
-  c.fillText('· DRAW · GUARD · TAKEOUT ·', 0, 0);
+  c.fillText('· CARVE · RIDE · SHATTER ·', 0, 0);
   c.restore();
   c.fillStyle = 'rgba(255,255,255,.55)';
   c.fillRect(SHEET_L - 8, 0, 3, H);
@@ -153,6 +153,79 @@ function roundRect(c, x, y, w, h, r) {
   c.closePath();
 }
 
+/* Frostlines: glowing carved grooves. Live segments glow in the carving
+   team's colour with a white core; shattered points leave pale cracks. */
+function drawFrostlines() {
+  if (!G.frostOn || !G.frostlines.length) return;
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const line of G.frostlines) {
+    const glow = line.team === 'you' ? 'rgba(255,45,85,' : 'rgba(255,176,0,';
+    // shattered cracks first, under the glow
+    ctx.strokeStyle = 'rgba(70,110,150,.55)';
+    ctx.lineWidth = 1.6;
+    for (const p of line.pts) {
+      if (p.alive) continue;
+      ctx.beginPath();
+      ctx.moveTo(p.x - 7, p.y - 5); ctx.lineTo(p.x + 2, p.y + 1); ctx.lineTo(p.x + 8, p.y - 4);
+      ctx.moveTo(p.x - 3, p.y + 7); ctx.lineTo(p.x + 1, p.y + 1); ctx.lineTo(p.x + 6, p.y + 6);
+      ctx.stroke();
+    }
+    // live groove: wide soft glow, team colour, white-hot core
+    const runs = [];
+    let run = [];
+    for (const p of line.pts) {
+      if (p.alive) run.push(p);
+      else { if (run.length > 1) runs.push(run); run = []; }
+    }
+    if (run.length > 1) runs.push(run);
+    const pulse = 0.75 + 0.25 * Math.sin(G.time * 4 + line.id);
+    for (const [width, style] of [
+      [17, `${glow}${0.20 * pulse})`],
+      [9, `${glow}${0.55 * pulse})`],
+      [3.5, 'rgba(255,255,255,.95)'],
+    ]) {
+      ctx.strokeStyle = style; ctx.lineWidth = width;
+      for (const r of runs) {
+        ctx.beginPath();
+        ctx.moveTo(r[0].x, r[0].y);
+        for (const p of r) ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      }
+    }
+    // arrowhead at the live end: this groove leads to the house
+    const live = line.pts.filter(p => p.alive);
+    if (live.length > 2) {
+      const end = live[live.length - 1];
+      const prev = live[live.length - 3];
+      const a = Math.atan2(end.y - prev.y, end.x - prev.x);
+      ctx.fillStyle = `${glow}0.9)`;
+      ctx.beginPath();
+      ctx.moveTo(end.x + Math.cos(a) * 13, end.y + Math.sin(a) * 13);
+      ctx.lineTo(end.x + Math.cos(a + 2.6) * 10, end.y + Math.sin(a + 2.6) * 10);
+      ctx.lineTo(end.x + Math.cos(a - 2.6) * 10, end.y + Math.sin(a - 2.6) * 10);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+/* Big cover-readable label while a stone rides a groove. */
+function drawFrostLabel(s) {
+  if (!s) return;
+  ctx.save();
+  ctx.font = '900 23px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  const label = '❄ RIDING THE FROSTLINE!';
+  const x = clamp(s.x, 150, W - 150);
+  const y = Math.max(46, s.y - STONE_R - 58);
+  ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(10,30,60,.92)';
+  ctx.strokeText(label, x, y);
+  ctx.fillStyle = '#7df9ff';
+  ctx.fillText(label, x, y);
+  ctx.restore();
+}
+
 function drawStone(s, opts) {
   opts = opts || {};
   const { x, y } = s;
@@ -215,6 +288,12 @@ function drawStone(s, opts) {
   ctx.fillStyle = 'rgba(255,255,255,.55)';
   roundRect(ctx, -8, -4.2, 16, 2.4, 1.2); ctx.fill();
   ctx.restore();
+  // Riding a frostline groove: icy halo
+  if (s.onFrost && speedOf(s) > 0) {
+    ctx.beginPath(); ctx.arc(x, y, STONE_R + 7, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(0,229,255,.9)';
+    ctx.lineWidth = 4; ctx.stroke();
+  }
   // Counting highlight
   if (opts.counting) {
     const pulse = 0.55 + 0.35 * Math.sin(G.time * 5);
@@ -301,6 +380,7 @@ function render() {
   }
   if (!iceLayer) buildIce();
   ctx.drawImage(iceLayer, 0, 0, W, H);
+  drawFrostlines();
   const counting = new Set(currentScore().counting);
   // Settled stones first, moving stone last
   const sorted = G.stones.slice().sort((a, b) => speedOf(a) - speedOf(b));
@@ -316,6 +396,7 @@ function render() {
     const moving = G.stones.filter(s => speedOf(s) > 0)
       .sort((a, b) => speedOf(b) - speedOf(a))[0];
     drawSweepEffect(moving);
+    if (G.frostRiding) drawFrostLabel(moving);
   }
   for (const p of G.particles) {
     const a = Math.max(0, 1 - p.age / p.life);

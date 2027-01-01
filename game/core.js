@@ -16,6 +16,14 @@ const STONES_PER_TEAM = 4;
 const FRICTION = 92;                    // px/s^2 deceleration on clean ice
 const SWEEP_FRICTION = 0.42;            // friction multiplier while sweeping
 const MIN_SPEED = 175, MAX_SPEED = 525; // draw weight sits mid-range, takeout near the top
+/* Frostlines — the twist: every throw carves one glowing groove into the
+   ice. A later stone that rides a groove is steered along it with far less
+   friction, and the groove shatters behind it, so each line can be ridden
+   once — by either team. 8 throws an end carve 8 frostlines. */
+const FROST_RIDE_R = 18;                // px from a groove point that counts as riding
+const FROST_FRICTION = 0.55;            // friction multiplier while riding a groove
+const FROST_STEER = 2.1;                // rad/s the groove bends a riding stone's path
+const FROST_SAMPLE = 20;                // px between carved groove points
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -39,6 +47,7 @@ const els = {
   endsSelect: document.getElementById('endsSelect'),
   difficultySelect: document.getElementById('difficultySelect'),
   arenaSelect: document.getElementById('arenaSelect'),
+  frostSelect: document.getElementById('frostSelect'),
   soundBtn: document.getElementById('soundBtn'),
   newGameBtn: document.getElementById('newGameBtn'),
   helpBtn: document.getElementById('helpBtn'),
@@ -76,6 +85,11 @@ const G = {
   preThrow: null,      // stone snapshot before a throw (free-guard-zone restore)
   throwOrder: 0,       // stones thrown this end, both teams (free-guard zone)
   arena: 'aurora',     // aurora | classic | midnight — 3 sheet themes
+  frostOn: true,       // Frostlines twist on/off (toggle in controls)
+  frostlines: [],      // carved grooves [{id, team, pts:[{x,y,alive}]}]
+  frostSeq: 0,         // groove id counter (a stone never rides its own line)
+  frostRiding: false,  // a stone is riding a groove right now (for the label)
+  frostToasted: false, // riding toast shown once per end
 };
 
 function other(team) { return team === 'you' ? 'ai' : 'you'; }

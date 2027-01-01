@@ -62,11 +62,15 @@ function renderScorecard() {
     lines.push(`In the house: You ${inHouse.filter(s => s.team === 'you').length} · AI ${inHouse.filter(s => s.team === 'ai').length}`);
     lines.push(`Guards up: ${guards.length} · Hammer: ${teamName(G.hammer)}`);
     lines.push(`Stones left: You ${STONES_PER_TEAM - G.thrown.you} · AI ${STONES_PER_TEAM - G.thrown.ai}`);
+    lines.push(G.frostOn
+      ? `❄ Frostlines live: ${liveFrostlines().length} — ride one in, it shatters behind you`
+      : '❄ Frostlines off — classic ice');
     report.innerHTML = lines.map(l => `<li>${l}</li>`).join('');
   }
 }
 
 function newGame() {
+  G.demoFreeze = false;
   G.score = { you: 0, ai: 0 };
   G.endScores = [];
   G.end = 1;
@@ -79,6 +83,9 @@ function newGame() {
 
 function startEnd() {
   G.stones = [];
+  G.frostlines = []; // fresh sheet every end: 8 throws carve 8 new lines
+  G.frostRiding = false;
+  G.frostToasted = false;
   G.thrown = { you: 0, ai: 0 };
   G.throwOrder = 0;
   G.preThrow = null;
@@ -117,6 +124,7 @@ function launchCurrent(angle, power01, spin) {
   s.spin = spin;
   s.trail = [];
   s.touched = false;
+  beginFrostline(s); // this throw carves its own glowing groove
   G.preThrow = snapshotStones();
   G.throwOrder++;
   G.lastThrowSpeed = speed;
@@ -139,6 +147,7 @@ function finishThrow() {
   G.stones.forEach(checkOutOfPlay);
   const thrownStone = G.current;
   if (applyHogRule(thrownStone)) {
+    removeFrostline(thrownStone);
     toast('Hogged! Stone removed — it must cross the hog line');
   } else if (G.throwOrder <= 4 && G.preThrow && thrownStone) {
     // Free-guard zone: an opponent guard removed before the fifth
@@ -150,10 +159,12 @@ function finishThrow() {
     if (removedGuard) {
       restoreStones(G.preThrow);
       thrownStone.out = true;
+      removeFrostline(thrownStone);
       toast('Free-guard zone! Guard restored, stone removed');
     }
   }
   G.preThrow = null;
+  G.frostRiding = false;
   const live = currentScore();
   if (live.team) {
     setStatus(live.team === 'you'
@@ -317,6 +328,14 @@ if (els.arenaSelect) els.arenaSelect.addEventListener('change', () => {
   setArena(els.arenaSelect.value);
   toast(`Arena: ${els.arenaSelect.selectedOptions[0].textContent}`);
 });
+if (els.frostSelect) els.frostSelect.addEventListener('change', () => {
+  G.frostOn = els.frostSelect.value === 'on';
+  if (!G.frostOn) { G.frostlines = []; G.frostRiding = false; }
+  toast(G.frostOn
+    ? '❄ Frostlines ON — every throw carves a groove to ride'
+    : 'Frostlines OFF — classic curling ice');
+  updateHUD();
+});
 els.soundBtn.addEventListener('click', () => {
   G.soundOn = !G.soundOn;
   els.soundBtn.textContent = G.soundOn ? '🔊' : '🔇';
@@ -383,6 +402,7 @@ function frame(ts) {
       }
       collideStones();
     }
+    let riding = false;
     for (const s of G.stones) {
       if (s.out) continue;
       fastest = Math.max(fastest, speedOf(s));
@@ -390,8 +410,22 @@ function frame(ts) {
         s.trail.push({ x: s.x, y: s.y });
         if (s.trail.length > 46) s.trail.shift();
       }
+      // Frostlines: the thrown stone carves; any stone riding a groove
+      // shatters it behind itself (one ride per line, either team).
+      if (s === G.current) carveFrostline(s);
+      if (s.onFrost && speedOf(s) > 25) {
+        riding = true;
+        if (shatterFrostline(s) > 0 && Math.random() < 0.7) {
+          spawnImpact(s.x, s.y + STONE_R * 0.6, 60);
+        }
+      }
       checkOutOfPlay(s);
     }
+    if (riding && !G.frostRiding && !G.frostToasted) {
+      G.frostToasted = true;
+      toast('❄ Riding the Frostline — the groove carries it!');
+    }
+    G.frostRiding = riding;
     if (sweeping && G.current && speedOf(G.current) > 20) {
       spawnSweep(G.current.x, G.current.y);
     }
@@ -422,6 +456,20 @@ function placeStone(team, x, y, spin) {
   G.stones.push(s);
   return s;
 }
+/* A carved groove along a quadratic curve, for demo scenes. */
+function demoFrostline(team, x0, y0, cxp, cyp, x1, y1, shatterAfterY) {
+  const pts = [];
+  const steps = 30;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const x = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cxp + t * t * x1;
+    const y = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * cyp + t * t * y1;
+    pts.push({ x, y, alive: !(shatterAfterY && y > shatterAfterY) });
+  }
+  const line = { id: ++G.frostSeq, team, pts };
+  G.frostlines.push(line);
+  return line;
+}
 function setupScene(name) {
   G.score = { you: 2, ai: 1 };
   G.endScores = [{ you: 2, ai: 1 }];
@@ -432,22 +480,32 @@ function setupScene(name) {
   placeStone('you', CX + 12, HOUSE_Y - 8, 1);   // shot stone, on the button
   placeStone('ai', CX + 58, HOUSE_Y + 48, 1);
   placeStone('you', CX - 56, HOUSE_Y + HOUSE_R + 52, -1); // guard
+  // Frostlines carved by the throws so far: red to the button, yellow
+  // into the house, red out to the guard. In the action scene the red
+  // button line is being ridden — shattered behind the stone.
+  G.frostlines = [];
+  demoFrostline('you', CX - 6, HACK_Y - 6, CX - 88, 430, CX + 12, HOUSE_Y - 8,
+    name === 'action' ? 345 : 0);
+  demoFrostline('ai', CX + 8, HACK_Y - 6, CX + 96, 440, CX - 34, HOUSE_Y + 20, 0);
+  demoFrostline('you', CX - 4, HACK_Y - 6, CX - 120, 520, CX - 56, HOUSE_Y + HOUSE_R + 52, 0);
   if (name === 'aim') {
     G.turn = 'you'; G.phase = 'aim';
     G.current = makeStone('you');
     G.aim = { angle: -0.045, power01: 0.62 };
-    setStatus('End 2 · Your throw (3/4) — drag from the stone and release');
+    setStatus('End 2 · Your throw (3/4) — ride a frostline in ❄');
   } else if (name === 'action') {
     G.turn = 'you'; G.phase = 'sliding';
-    const s = placeStone('you', CX + 26, 330, 1); // charging the house, brooms down
-    s.vx = 14; s.vy = -238;
-    for (let i = 0; i < 46; i++) s.trail.push({ x: CX - 30 + i * 1.25, y: 660 - i * 7.2 });
-    for (let i = 0; i < 26; i++) spawnSweep(s.x + (i % 5 - 2) * 14, s.y + 6 - (i % 4) * 10);
+    // Riding the red frostline into the house, groove shattering behind.
+    const s = placeStone('you', CX - 38, 322, 1);
+    s.vx = 30; s.vy = -238;
+    s.onFrost = true;
+    for (let i = 0; i < 20; i++) spawnImpact(s.x + (i % 5 - 2) * 13, s.y + 22 + (i % 3) * 9, 90);
     G.current = s;
     G.thrown.you = 3;
-    G.sweeping = 0.9;
+    G.sweeping = 0;
+    G.frostRiding = true;
     G.demoFreeze = true;
-    setStatus('Stone away! Sweep — carry it onto the button 🧹');
+    setStatus('❄ Riding the Frostline — the groove carries it to the button!');
   } else if (name === 'house') {
     placeStone('you', CX + 30, HOUSE_Y + 30, 1);
     placeStone('ai', CX - 44, HOUSE_Y - 34, -1);
@@ -478,4 +536,4 @@ if (scene) {
 requestAnimationFrame(frame);
 
 // Exposed for automated checks / debugging.
-window.__curling = { G, newGame, currentScore, previewPath, setupScene, setArena, launchCurrent };
+window.__curling = { G, newGame, currentScore, previewPath, setupScene, setArena, launchCurrent, liveFrostlines, planAiThrow };
